@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Target, DollarSign, Clock, MessageSquare, ShieldAlert, Activity, ArrowUpRight, Zap, Mail, Phone, X, CheckCircle, Info, Calendar } from 'lucide-react';
 
-export default function Dashboard({ accessToken }) {
+export default function Dashboard({ accessToken, onViewChange }) {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -240,7 +240,7 @@ export default function Dashboard({ accessToken }) {
       <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         
         {/* Revenue Pipeline */}
-        <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => alert(`Total Current Pipeline Value: ${formatCurrency(animated.pipeline)}`)}>
+        <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => onViewChange && onViewChange('crm')}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon green">
               <DollarSign size={20} />
@@ -259,7 +259,7 @@ export default function Dashboard({ accessToken }) {
         </div>
 
         {/* Open Opportunities */}
-        <div className="kpi-card purple" style={{ cursor: 'pointer' }} onClick={() => alert(`Total Active Opportunities: ${animated.openOpps}`)}>
+        <div className="kpi-card purple" style={{ cursor: 'pointer' }} onClick={() => onViewChange && onViewChange('crm')}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon purple">
               <Target size={20} />
@@ -278,7 +278,7 @@ export default function Dashboard({ accessToken }) {
         </div>
 
         {/* Today's Follow Ups */}
-        <div className="kpi-card blue" style={{ cursor: 'pointer' }} onClick={() => alert(`Tasks Pending: ${animated.followUps}`)}>
+        <div className="kpi-card blue" style={{ cursor: 'pointer' }} onClick={() => onViewChange && onViewChange('tasks')}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon blue">
               <Clock size={20} />
@@ -297,7 +297,7 @@ export default function Dashboard({ accessToken }) {
         </div>
 
         {/* Unread WhatsApp */}
-        <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => alert(`Unread WhatsApp Threads: ${animated.unreadWhatsApp}`)}>
+        <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => onViewChange && onViewChange('inbox-whatsapp')}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon green" style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--success)' }}>
               <MessageSquare size={20} />

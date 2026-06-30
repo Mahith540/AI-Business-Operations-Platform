@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Users, Target, Search, Plus, Sparkles } from 'lucide-react';
+import { Users, Target, Search, Plus, Sparkles, ArrowRight, ArrowLeft, CheckCircle, TrendingUp, XCircle } from 'lucide-react';
 
 export default function CRM({ accessToken, initialTab }) {
   const [activeTab, setActiveTab] = useState(initialTab || 'contacts');
@@ -15,50 +15,49 @@ export default function CRM({ accessToken, initialTab }) {
       setActiveTab(initialTab);
     }
   }, [initialTab]);
-  
+
   // Inline contact form
   const [showAddForm, setShowAddForm] = useState(false);
   const [newContact, setNewContact] = useState({ name: '', email: '', phone: '' });
-  const [formError, setFormError] = useState(null);
+  const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Inline opportunity form
   const [showOppForm, setShowOppForm] = useState(false);
   const [newOpp, setNewOpp] = useState({ title: '', value: '', status: 'LEAD', contactId: '', nextBestAction: '' });
-  const [oppFormError, setOppFormError] = useState(null);
+  const [oppFormError, setOppFormError] = useState('');
   const [isOppSubmitting, setIsOppSubmitting] = useState(false);
 
   useEffect(() => {
     fetchCRMData();
-  }, [accessToken, activeTab]);
+  }, [accessToken]);
 
   async function fetchCRMData() {
     try {
       setLoading(true);
-      if (activeTab === 'contacts') {
-        const res = await fetch('/api/contacts', {
+      const [contactsRes, oppsRes] = await Promise.all([
+        fetch('/api/contacts', {
           headers: { 'Authorization': `Bearer ${accessToken}` }
-        });
-        const data = await res.json();
-        if (data.success) setContacts(data.contacts);
-      } else {
-        const [oppsRes, contactsRes] = await Promise.all([
-          fetch('/api/opportunities', { headers: { 'Authorization': `Bearer ${accessToken}` } }),
-          fetch('/api/contacts', { headers: { 'Authorization': `Bearer ${accessToken}` } })
-        ]);
-        const oppsData = await oppsRes.json();
-        const contactsData = await contactsRes.json();
+        }),
+        fetch('/api/opportunities', {
+          headers: { 'Authorization': `Bearer ${accessToken}` }
+        })
+      ]);
 
-        if (oppsData.success) setOpportunities(oppsData.opportunities);
-        if (contactsData.success) {
-          setContacts(contactsData.contacts);
-          if (contactsData.contacts.length > 0 && !newOpp.contactId) {
-            setNewOpp(prev => ({ ...prev, contactId: contactsData.contacts[0].id }));
-          }
+      const contactsData = await contactsRes.json();
+      const oppsData = await oppsRes.json();
+
+      if (contactsData.success) {
+        setContacts(contactsData.contacts);
+        if (contactsData.contacts.length > 0) {
+          setNewOpp(prev => ({ ...prev, contactId: contactsData.contacts[0].id }));
         }
       }
+      if (oppsData.success) {
+        setOpportunities(oppsData.opportunities);
+      }
     } catch (err) {
-      console.error('CRM fetch failed:', err);
+      console.error('Fetch CRM failed:', err);
     } finally {
       setLoading(false);
     }
@@ -66,10 +65,11 @@ export default function CRM({ accessToken, initialTab }) {
 
   const handleAddContact = async (e) => {
     e.preventDefault();
-    setFormError(null);
-    setIsSubmitting(true);
+    if (!newContact.name || !newContact.email || !newContact.phone) return;
 
     try {
+      setIsSubmitting(true);
+      setFormError('');
       const res = await fetch('/api/contacts', {
         method: 'POST',
         headers: {
@@ -79,16 +79,17 @@ export default function CRM({ accessToken, initialTab }) {
         body: JSON.stringify(newContact)
       });
       const data = await res.json();
-
       if (data.success) {
-        setContacts([...contacts, { ...data.contact, opportunityCount: 0, pendingTasksCount: 0 }]);
+        setContacts(prev => [data.contact, ...prev]);
         setNewContact({ name: '', email: '', phone: '' });
         setShowAddForm(false);
+        // Refresh contact binding dropdown
+        setNewOpp(prev => ({ ...prev, contactId: data.contact.id }));
       } else {
         setFormError(data.error || 'Failed to create contact');
       }
-    } catch (err) {
-      setFormError('Connection issue creating contact');
+    } catch {
+      setFormError('Failed to link contact.');
     } finally {
       setIsSubmitting(false);
     }
@@ -96,10 +97,11 @@ export default function CRM({ accessToken, initialTab }) {
 
   const handleAddOpportunity = async (e) => {
     e.preventDefault();
-    setOppFormError(null);
-    setIsOppSubmitting(true);
+    if (!newOpp.title || !newOpp.value || !newOpp.contactId) return;
 
     try {
+      setIsOppSubmitting(true);
+      setOppFormError('');
       const res = await fetch('/api/opportunities', {
         method: 'POST',
         headers: {
@@ -109,92 +111,103 @@ export default function CRM({ accessToken, initialTab }) {
         body: JSON.stringify(newOpp)
       });
       const data = await res.json();
-
       if (data.success) {
-        // Find name of contact
+        // Link contact name locally
         const matchedContact = contacts.find(c => c.id === newOpp.contactId);
-        setOpportunities([
-          {
-            ...data.opportunity,
-            contact: { name: matchedContact ? matchedContact.name : 'Unknown' }
-          },
-          ...opportunities
-        ]);
+        const createdOpp = {
+          ...data.opportunity,
+          contact: matchedContact ? { name: matchedContact.name } : null
+        };
+        setOpportunities(prev => [createdOpp, ...prev]);
         setNewOpp({ title: '', value: '', status: 'LEAD', contactId: contacts[0]?.id || '', nextBestAction: '' });
         setShowOppForm(false);
       } else {
         setOppFormError(data.error || 'Failed to create opportunity');
       }
-    } catch (err) {
-      setOppFormError('Connection issue creating opportunity');
+    } catch {
+      setOppFormError('Failed to create deal.');
     } finally {
       setIsOppSubmitting(false);
     }
   };
 
-  const formatCurrency = (val) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(val);
-  };
+  const handleUpdateOppStatus = async (oppId, newStatus) => {
+    // Optimistic update
+    setOpportunities(prev => prev.map(opp => opp.id === oppId ? { ...opp, status: newStatus } : opp));
 
-  const getStatusClass = (status) => {
-    switch (status.toUpperCase()) {
-      case 'LEAD': return 'status-badge lead';
-      case 'CONTACTED': return 'status-badge contacted';
-      case 'QUALIFIED': return 'status-badge qualified';
-      case 'WON': return 'status-badge won';
-      case 'LOST': return 'status-badge lost';
-      default: return 'status-badge lead';
+    try {
+      const res = await fetch('/api/opportunities', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ id: oppId, status: newStatus })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        fetchCRMData(); // revert on failure
+      }
+    } catch {
+      fetchCRMData();
     }
   };
 
-  const filteredContacts = contacts.filter(c =>
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
+  };
+
+  const filteredContacts = contacts.filter(c => 
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.phone.includes(searchQuery)
   );
 
+  const STAGES = ['LEAD', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST'];
+
+  // Sum opportunities by stage
+  const getStageTotal = (stage) => {
+    return opportunities
+      .filter(o => o.status === stage)
+      .reduce((sum, o) => sum + o.value, 0);
+  };
+
   return (
-    <div style={{ animation: 'fadeIn 0.4s ease-out' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', animation: 'fadeIn 0.4s var(--ease-out) both', fontFamily: 'Outfit, Inter, sans-serif' }}>
+      
       {/* Navigation tabs */}
       <div className="tabs">
         <button className={`tab ${activeTab === 'contacts' ? 'active' : ''}`} onClick={() => setActiveTab('contacts')}>
-          <span className="flex items-center gap-sm">
-            <Users size={14} /> Contacts Ledger
-          </span>
+          <Users size={16} /> Customers Directory
         </button>
         <button className={`tab ${activeTab === 'opportunities' ? 'active' : ''}`} onClick={() => setActiveTab('opportunities')}>
-          <span className="flex items-center gap-sm">
-            <Target size={14} /> Pipeline Deals
-          </span>
+          <Target size={16} /> Deal Pipeline Kanban
         </button>
       </div>
 
       {activeTab === 'contacts' && (
         <div className="flex flex-col gap-md">
           {/* Controls Bar */}
-          <div className="flex justify-between items-center flex-wrap gap-md">
-            <div className="search-input">
-              <Search size={16} style={{ color: 'var(--text-muted)' }} />
+          <div className="flex justify-between items-center gap-md flex-wrap">
+            <div className="search-wrapper" style={{ maxWidth: '320px', width: '100%' }}>
+              <Search className="search-icon" size={16} />
               <input
                 type="text"
-                placeholder="Search name, email, or phone..."
+                className="search-input"
+                placeholder="Search customers..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <button className="btn btn-primary" onClick={() => setShowAddForm(!showAddForm)}>
-              <Plus size={16} /> Create Contact
+              <Plus size={16} /> Register Contact
             </button>
           </div>
 
-          {/* Inline Addition Card */}
+          {/* Add Contact Form */}
           {showAddForm && (
             <form className="card" onSubmit={handleAddContact} style={{ padding: 'var(--space-lg)', animation: 'fadeSlideUp 0.3s ease-out' }}>
-              <h4 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: 'var(--space-md)' }}>New Customer Account</h4>
+              <h4 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: 'var(--space-md)' }}>Register Client Contact Profile</h4>
               <div className="grid-3" style={{ marginBottom: 'var(--space-md)' }}>
                 <div className="form-group">
                   <label className="form-label">Full Name</label>
@@ -208,11 +221,11 @@ export default function CRM({ accessToken, initialTab }) {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Email</label>
+                  <label className="form-label">Email Address</label>
                   <input
                     type="email"
                     className="form-input"
-                    placeholder="john@example.com"
+                    placeholder="E.g., john@acme.com"
                     value={newContact.email}
                     onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
                     required
@@ -223,19 +236,17 @@ export default function CRM({ accessToken, initialTab }) {
                   <input
                     type="text"
                     className="form-input"
-                    placeholder="+15550100"
+                    placeholder="E.g., 9876543210"
                     value={newContact.phone}
                     onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })}
                     required
                   />
                 </div>
               </div>
-
               {formError && <p style={{ color: 'var(--danger)', fontSize: '0.8125rem', marginBottom: 'var(--space-md)' }}>{formError}</p>}
-
               <div className="flex gap-sm">
                 <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting}>
-                  {isSubmitting ? 'Adding...' : 'Save Contact'}
+                  {isSubmitting ? 'Creating...' : 'Register Profile'}
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowAddForm(false)}>
                   Cancel
@@ -325,11 +336,11 @@ export default function CRM({ accessToken, initialTab }) {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Monetary Value ($)</label>
+                  <label className="form-label">Monetary Value (INR)</label>
                   <input
                     type="number"
                     className="form-input"
-                    placeholder="E.g., 50000"
+                    placeholder="E.g., 500000"
                     value={newOpp.value}
                     onChange={(e) => setNewOpp({ ...newOpp, value: e.target.value })}
                     required
@@ -343,6 +354,7 @@ export default function CRM({ accessToken, initialTab }) {
                     onChange={(e) => setNewOpp({ ...newOpp, contactId: e.target.value })}
                     required
                   >
+                    <option value="">Choose Contact...</option>
                     {contacts.map(c => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
@@ -389,50 +401,149 @@ export default function CRM({ accessToken, initialTab }) {
             </form>
           )}
 
-          {/* Table */}
+          {/* Kanban Board columns */}
           {loading ? (
-            <div className="data-table-container skeleton" style={{ height: '300px' }} />
+            <div className="skeleton" style={{ height: '400px', borderRadius: '12px' }} />
           ) : (
-            <div className="data-table-container">
-              {opportunities.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-state-icon">🎯</div>
-                  <h3 className="empty-state-title">No Opportunities Listed</h3>
-                  <p className="empty-state-text">Create custom deals through the AI Chat Agent or directly in this tab to begin tracking your sales pipeline.</p>
-                </div>
-              ) : (
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Deal Title</th>
-                      <th>Customer</th>
-                      <th>Value</th>
-                      <th>Status</th>
-                      <th>AI Suggested Next Best Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {opportunities.map(opp => (
-                      <tr key={opp.id}>
-                        <td style={{ fontWeight: 600 }}>{opp.title}</td>
-                        <td>{opp.contact?.name}</td>
-                        <td style={{ fontWeight: 700, color: 'var(--success)' }}>{formatCurrency(opp.value)}</td>
-                        <td>
-                          <span className={getStatusClass(opp.status)}>
-                            {opp.status}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-sm" style={{ fontSize: '0.8125rem', color: 'var(--accent-primary-light)' }}>
-                            <Sparkles size={14} style={{ color: 'var(--warning)' }} />
-                            <span>{opp.nextBestAction || 'Confirm requirements details.'}</span>
+            <div 
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(5, 1fr)',
+                gap: '12px',
+                minHeight: '450px',
+                overflowX: 'auto'
+              }}
+            >
+              {STAGES.map(stage => {
+                const stageOpps = opportunities.filter(o => o.status === stage);
+                return (
+                  <div 
+                    key={stage}
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.005)',
+                      border: '1px solid rgba(255, 255, 255, 0.04)',
+                      borderRadius: '12px',
+                      padding: '12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      minWidth: '200px'
+                    }}
+                  >
+                    {/* Stage Header */}
+                    <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)', paddingBottom: '8px' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ffffff', letterSpacing: '0.02em' }}>{stage}</div>
+                      <div style={{ fontSize: '0.7rem', color: '#8e8e93', marginTop: '2px', fontWeight: 500 }}>
+                        {stageOpps.length} deals • {formatCurrency(getStageTotal(stage))}
+                      </div>
+                    </div>
+
+                    {/* Stage Card list */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, overflowY: 'auto' }}>
+                      {stageOpps.map(opp => {
+                        const currentStageIdx = STAGES.indexOf(opp.status);
+                        return (
+                          <div 
+                            key={opp.id}
+                            style={{
+                              padding: '12px',
+                              borderRadius: '8px',
+                              background: 'rgba(255, 255, 255, 0.01)',
+                              border: '1px solid rgba(255, 255, 255, 0.06)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px',
+                              transition: 'transform 0.2s ease',
+                              position: 'relative'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                            onMouseLeave={(e) => e.currentTarget.style.transform = 'none'}
+                          >
+                            <div>
+                              <div style={{ fontSize: '0.8rem', fontWeight: 650, color: '#ffffff' }}>{opp.title}</div>
+                              <div style={{ fontSize: '0.7rem', color: '#8e8e93', marginTop: '2px' }}>Client: {opp.contact?.name || 'Unknown'}</div>
+                            </div>
+
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff' }}>
+                              {formatCurrency(opp.value)}
+                            </div>
+
+                            {/* NBA Suggestions tag */}
+                            {opp.nextBestAction && (
+                              <div 
+                                style={{
+                                  fontSize: '0.6875rem',
+                                  color: 'var(--warning)',
+                                  background: 'rgba(245, 158, 11, 0.04)',
+                                  border: '1px dashed rgba(245, 158, 11, 0.2)',
+                                  borderRadius: '6px',
+                                  padding: '6px 8px',
+                                  display: 'flex',
+                                  alignItems: 'start',
+                                  gap: '4px',
+                                  lineHeight: '1.3'
+                                }}
+                              >
+                                <Sparkles size={10} style={{ flexShrink: 0, marginTop: '2px' }} />
+                                <span>{opp.nextBestAction}</span>
+                              </div>
+                            )}
+
+                            {/* Stage advance / demote triggers */}
+                            <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.04)', paddingTop: '6px', marginTop: '4px' }}>
+                              {currentStageIdx > 0 ? (
+                                <button 
+                                  title="Previous Stage"
+                                  onClick={() => handleUpdateOppStatus(opp.id, STAGES[currentStageIdx - 1])}
+                                  style={{ background: 'transparent', border: 'none', color: '#636366', cursor: 'pointer', padding: '2px' }}
+                                  onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'}
+                                  onMouseLeave={(e) => e.currentTarget.style.color = '#636366'}
+                                >
+                                  <ArrowLeft size={12} />
+                                </button>
+                              ) : <div />}
+
+                              <div style={{ display: 'flex', gap: '4px' }}>
+                                <button 
+                                  title="Mark Won"
+                                  onClick={() => handleUpdateOppStatus(opp.id, 'WON')}
+                                  style={{ background: 'transparent', border: 'none', color: '#636366', cursor: 'pointer', padding: '2px' }}
+                                  onMouseEnter={(e) => e.currentTarget.style.color = 'var(--success)'}
+                                  onMouseLeave={(e) => e.currentTarget.style.color = '#636366'}
+                                >
+                                  <CheckCircle size={12} />
+                                </button>
+                                <button 
+                                  title="Mark Lost"
+                                  onClick={() => handleUpdateOppStatus(opp.id, 'LOST')}
+                                  style={{ background: 'transparent', border: 'none', color: '#636366', cursor: 'pointer', padding: '2px' }}
+                                  onMouseEnter={(e) => e.currentTarget.style.color = 'var(--danger)'}
+                                  onMouseLeave={(e) => e.currentTarget.style.color = '#636366'}
+                                >
+                                  <XCircle size={12} />
+                                </button>
+                              </div>
+
+                              {currentStageIdx < STAGES.length - 1 ? (
+                                <button 
+                                  title="Next Stage"
+                                  onClick={() => handleUpdateOppStatus(opp.id, STAGES[currentStageIdx + 1])}
+                                  style={{ background: 'transparent', border: 'none', color: '#636366', cursor: 'pointer', padding: '2px' }}
+                                  onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'}
+                                  onMouseLeave={(e) => e.currentTarget.style.color = '#636366'}
+                                >
+                                  <ArrowRight size={12} />
+                                </button>
+                              ) : <div />}
+                            </div>
+
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

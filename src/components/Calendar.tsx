@@ -247,18 +247,38 @@ export default function Calendar({ accessToken }: CalendarProps) {
                   justifyContent: 'space-between',
                   padding: '6px 8px',
                   borderRadius: '8px',
-                  background: isSelected ? 'rgba(255, 255, 255, 0.08)' : isToday ? 'rgba(255, 255, 255, 0.02)' : 'transparent',
-                  border: isSelected ? '1px solid #ffffff' : isToday ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(255, 255, 255, 0.04)',
+                  background: isSelected 
+                    ? 'rgba(255, 255, 255, 0.08)' 
+                    : isToday 
+                    ? 'rgba(255, 255, 255, 0.02)' 
+                    : hasEvents 
+                    ? 'rgba(168, 85, 247, 0.03)' 
+                    : 'transparent',
+                  border: isSelected 
+                    ? '1px solid #ffffff' 
+                    : isToday 
+                    ? '1px solid rgba(255, 255, 255, 0.15)' 
+                    : hasEvents 
+                    ? '1px solid rgba(168, 85, 247, 0.35)' 
+                    : '1px solid rgba(255, 255, 255, 0.04)',
                   cursor: 'pointer',
                   userSelect: 'none',
                   transition: 'all 0.2s ease',
                   position: 'relative'
                 }}
                 onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+                  if (!isSelected) {
+                    e.currentTarget.style.borderColor = hasEvents ? 'rgba(168, 85, 247, 0.6)' : 'rgba(255, 255, 255, 0.15)';
+                  }
                 }}
                 onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.borderColor = isToday ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.04)';
+                  if (!isSelected) {
+                    e.currentTarget.style.borderColor = isToday 
+                      ? 'rgba(255, 255, 255, 0.15)' 
+                      : hasEvents 
+                      ? 'rgba(168, 85, 247, 0.35)' 
+                      : 'rgba(255, 255, 255, 0.04)';
+                  }
                 }}
               >
                 <span style={{ fontSize: '0.8125rem', fontWeight: isSelected || isToday ? 600 : 400, color: isSelected || isToday ? '#ffffff' : '#a1a1a6' }}>

@@ -211,7 +211,7 @@ export default function HomePage() {
 
           {/* Render target views dynamically */}
           {currentView === 'dashboard' && (
-            <Dashboard accessToken={accessToken} />
+            <Dashboard accessToken={accessToken} onViewChange={handleViewChange} />
           )}
           {currentView === 'agent' && (
             <AIAgentChat accessToken={accessToken} user={user} />
