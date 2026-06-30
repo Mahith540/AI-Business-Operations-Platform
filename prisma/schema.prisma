@@ -153,6 +153,7 @@ model Task {
   id          String    @id @default(uuid())
   title       String
   description String?
+  priority    String    @default("MEDIUM") // HIGH, MEDIUM, LOW
   status      String    @default("PENDING") // PENDING, COMPLETED
   dueDate     DateTime?
   contactId   String?

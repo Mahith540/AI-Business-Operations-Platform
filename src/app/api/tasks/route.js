@@ -35,7 +35,7 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { title, description, dueDate, contactId } = body;
+    const { title, description, dueDate, contactId, priority } = body;
 
     if (!title) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
@@ -43,6 +43,7 @@ export async function POST(req) {
 
     const sanitizedTitle = sanitizeString(title);
     const sanitizedDesc = description ? sanitizeString(description) : null;
+    const sanitizedPriority = priority ? sanitizeString(priority) : 'MEDIUM';
 
     const task = await prisma.task.create({
       data: {
@@ -50,6 +51,7 @@ export async function POST(req) {
         description: sanitizedDesc,
         dueDate: dueDate ? new Date(dueDate) : null,
         contactId: contactId || null,
+        priority: sanitizedPriority,
         tenantId: authUser.tenantId
       }
     });
@@ -58,7 +60,7 @@ export async function POST(req) {
       tenantId: authUser.tenantId,
       userId: authUser.userId,
       action: 'TASK_CREATED',
-      details: `Created task "${task.title}"`,
+      details: `Created task "${task.title}" with priority ${sanitizedPriority}`,
       req
     });
 
@@ -77,10 +79,10 @@ export async function PUT(req) {
     }
 
     const body = await req.json();
-    const { id, status } = body;
+    const { id, status, priority, title, description, dueDate } = body;
 
-    if (!id || !status) {
-      return NextResponse.json({ error: 'Missing ID or status' }, { status: 400 });
+    if (!id) {
+      return NextResponse.json({ error: 'Missing ID' }, { status: 400 });
     }
 
     const task = await prisma.task.findUnique({
@@ -91,18 +93,23 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Task not found' }, { status: 404 });
     }
 
+    const updateData = {};
+    if (status) updateData.status = sanitizeString(status);
+    if (priority) updateData.priority = sanitizeString(priority);
+    if (title) updateData.title = sanitizeString(title);
+    if (description) updateData.description = sanitizeString(description);
+    if (dueDate) updateData.dueDate = new Date(dueDate);
+
     const updated = await prisma.task.update({
       where: { id },
-      data: {
-        status: sanitizeString(status)
-      }
+      data: updateData
     });
 
     await logAudit({
       tenantId: authUser.tenantId,
       userId: authUser.userId,
       action: 'TASK_UPDATED',
-      details: `Updated task "${task.title}" status to: ${updated.status}`,
+      details: `Updated task "${task.title}" properties`,
       req
     });
 

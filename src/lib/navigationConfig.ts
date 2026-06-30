@@ -51,26 +51,6 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     label: 'AI Actions'
   },
   {
-    key: 'analytics',
-    label: 'Analytics'
-  },
-  {
-    key: 'reports',
-    label: 'Reports'
-  },
-  {
-    key: 'documents',
-    label: 'Documents'
-  },
-  {
-    key: 'knowledge-base',
-    label: 'Knowledge Base'
-  },
-  {
-    key: 'notifications',
-    label: 'Notifications'
-  },
-  {
     key: 'audit',
     label: 'Audit Logs'
   },
@@ -88,14 +68,6 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
       { key: 'admin-keys', label: 'API Keys', parentKey: 'administration' },
       { key: 'admin-integrations', label: 'Integrations', parentKey: 'administration' }
     ]
-  },
-  {
-    key: 'billing',
-    label: 'Billing'
-  },
-  {
-    key: 'settings',
-    label: 'Settings'
   }
 ];
 

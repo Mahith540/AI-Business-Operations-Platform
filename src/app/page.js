@@ -11,6 +11,7 @@ import AuditLogs from '../components/AuditLogs';
 import OnboardingModal from '../components/OnboardingModal';
 import NavigationWheel from '../components/NavigationWheel';
 import PlaceholderView from '../components/PlaceholderView';
+import Tasks from '../components/Tasks';
 
 const PAGE_META = {
   agent: { title: 'AI Agent', subtitle: 'Chat with DareX — your intelligent business assistant' },
@@ -249,10 +250,15 @@ export default function HomePage() {
             <AuditLogs accessToken={accessToken} />
           )}
 
+          {/* Tasks */}
+          {currentView === 'tasks' && (
+            <Tasks accessToken={accessToken} />
+          )}
+
           {/* Modular Placeholders for Remaining Subpages */}
           {![
             'dashboard', 'agent', 'crm', 'crm-contacts', 'crm-opportunities', 
-            'inbox', 'inbox-whatsapp', 'inbox-email', 'inbox-calls', 'workflows', 'audit'
+            'inbox', 'inbox-whatsapp', 'inbox-email', 'inbox-calls', 'workflows', 'audit', 'tasks'
           ].includes(currentView) && (
             <PlaceholderView title={meta.title} subtitle={meta.subtitle} sectionKey={currentView} />
           )}
