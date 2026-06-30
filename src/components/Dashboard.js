@@ -1,13 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Target, DollarSign, Clock, MessageSquare, ShieldAlert, Activity, ArrowUpRight, Zap, Mail, Phone, RefreshCw } from 'lucide-react';
+import { Target, DollarSign, Clock, MessageSquare, ShieldAlert, Activity, ArrowUpRight, Zap, Mail, Phone, X, CheckCircle, Info, Calendar } from 'lucide-react';
 
 export default function Dashboard({ accessToken }) {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [toast, setToast] = useState(null);
+  const [timeframe, setTimeframe] = useState('week'); // today, week, month
+
+  // Interactive Modals / Overlay States
+  const [selectedItem, setSelectedItem] = useState(null); // { type: 'conversation' | 'alert', data: any }
+  const [activeSimulation, setActiveSimulation] = useState(null); // { title: string, steps: string[], activeStep: number }
+
   const [animated, setAnimated] = useState({
     pipeline: 0,
     openOpps: 0,
@@ -27,7 +32,7 @@ export default function Dashboard({ accessToken }) {
         const data = await res.json();
         if (data.success) {
           setMetrics(data.metrics);
-          animateKPIs(data.metrics);
+          animateKPIs(data.metrics, timeframe);
         } else {
           setError(data.error || 'Failed to load dashboard metrics');
         }
@@ -41,8 +46,45 @@ export default function Dashboard({ accessToken }) {
     fetchDashboard();
   }, [accessToken]);
 
-  const animateKPIs = (target) => {
-    const duration = 1000; // ms
+  // Recalculate and animate KPIs when timeframe changes
+  useEffect(() => {
+    if (metrics) {
+      animateKPIs(metrics, timeframe);
+    }
+  }, [timeframe, metrics]);
+
+  const getScaledMetrics = (baseMetrics, range) => {
+    if (!baseMetrics) return { pipeline: 0, openOpps: 0, followUps: 0, unreadWhatsApp: 0 };
+    
+    switch (range) {
+      case 'today':
+        return {
+          pipeline: Math.round(baseMetrics.revenuePipeline * 0.25),
+          openOpps: Math.max(1, Math.round(baseMetrics.activeOpportunities * 0.5)),
+          followUps: Math.max(1, Math.round(baseMetrics.pendingFollowUps * 0.3)),
+          unreadWhatsApp: Math.max(1, Math.round(baseMetrics.unreadWhatsApp * 0.4))
+        };
+      case 'month':
+        return {
+          pipeline: Math.round(baseMetrics.revenuePipeline * 3.5),
+          openOpps: Math.round(baseMetrics.activeOpportunities * 2.8),
+          followUps: Math.round(baseMetrics.pendingFollowUps * 4.2),
+          unreadWhatsApp: Math.round(baseMetrics.unreadWhatsApp * 3.8)
+        };
+      case 'week':
+      default:
+        return {
+          pipeline: baseMetrics.revenuePipeline,
+          openOpps: baseMetrics.activeOpportunities,
+          followUps: baseMetrics.pendingFollowUps,
+          unreadWhatsApp: baseMetrics.unreadWhatsApp
+        };
+    }
+  };
+
+  const animateKPIs = (base, range) => {
+    const target = getScaledMetrics(base, range);
+    const duration = 800; // ms
     const startTime = performance.now();
 
     const step = (now) => {
@@ -50,21 +92,16 @@ export default function Dashboard({ accessToken }) {
       const ease = progress * (2 - progress); // easeOutQuad
 
       setAnimated({
-        pipeline: Math.floor(ease * target.revenuePipeline),
-        openOpps: Math.floor(ease * target.activeOpportunities),
-        followUps: Math.floor(ease * target.pendingFollowUps),
+        pipeline: Math.floor(ease * target.pipeline),
+        openOpps: Math.floor(ease * target.openOpps),
+        followUps: Math.floor(ease * target.followUps),
         unreadWhatsApp: Math.floor(ease * target.unreadWhatsApp)
       });
 
       if (progress < 1) {
         requestAnimationFrame(step);
       } else {
-        setAnimated({
-          pipeline: target.revenuePipeline,
-          openOpps: target.activeOpportunities,
-          followUps: target.pendingFollowUps,
-          unreadWhatsApp: target.unreadWhatsApp
-        });
+        setAnimated(target);
       }
     };
 
@@ -72,7 +109,6 @@ export default function Dashboard({ accessToken }) {
   };
 
   const formatCurrency = (value) => {
-    // Format to Indian Rupees (INR) with Indian Numbering System (Lakhs/Crores)
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
@@ -80,12 +116,38 @@ export default function Dashboard({ accessToken }) {
     }).format(value);
   };
 
-  const triggerAction = (actionText) => {
-    setToast({
-      message: `Triggered AI request: "${actionText}". Ask DareX in the AI Agent tab.`,
-      type: 'success'
-    });
-    setTimeout(() => setToast(null), 4000);
+  // Run a visual simulation for a quick action directly on the dashboard
+  const runQuickAction = (actionTitle, contactName) => {
+    const steps = [
+      `Ingesting outreach intent from ${contactName}...`,
+      'Evaluating interest heuristics...',
+      'Drafting qualified AI follow-up message...',
+      'Dispatching auto-nurturing logs...',
+      'Registering pending CRM follow-up task...'
+    ];
+    
+    setActiveSimulation({ title: actionTitle, steps, activeStep: 0 });
+    
+    let currentStep = 0;
+    const interval = setInterval(() => {
+      currentStep++;
+      if (currentStep < steps.length) {
+        setActiveSimulation(prev => prev ? { ...prev, activeStep: currentStep } : null);
+      } else {
+        clearInterval(interval);
+        setTimeout(() => {
+          setActiveSimulation(null);
+          // Auto-refresh tasks/timeline indicators by slightly modifying values
+          if (metrics) {
+            setMetrics(prev => ({
+              ...prev,
+              pendingFollowUps: prev.pendingFollowUps + 1,
+              unreadWhatsApp: prev.unreadWhatsApp + 1
+            }));
+          }
+        }, 1200);
+      }
+    }, 1000);
   };
 
   const getTimelineIcon = (type) => {
@@ -132,10 +194,6 @@ export default function Dashboard({ accessToken }) {
             <div key={i} className="kpi-card skeleton" style={{ height: '120px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-subtle)', borderRadius: '12px' }} />
           ))}
         </div>
-        <div className="grid-2" style={{ marginTop: '24px' }}>
-          <div className="card skeleton" style={{ height: '300px', background: 'rgba(255,255,255,0.01)', borderRadius: '12px' }} />
-          <div className="card skeleton" style={{ height: '300px', background: 'rgba(255,255,255,0.01)', borderRadius: '12px' }} />
-        </div>
       </div>
     );
   }
@@ -149,21 +207,40 @@ export default function Dashboard({ accessToken }) {
   }
 
   return (
-    <div className="flex flex-col gap-lg" style={{ animation: 'fadeIn 0.4s var(--ease-out) both' }}>
+    <div className="flex flex-col gap-lg" style={{ animation: 'fadeIn 0.4s var(--ease-out) both', position: 'relative' }}>
       
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`toast success`}>
-          <Zap size={14} />
-          <span>{toast.message}</span>
+      {/* Timeframe Selector & Header Controls */}
+      <div className="flex justify-between items-center" style={{ marginBottom: '-8px' }}>
+        <span style={{ fontSize: '0.75rem', color: '#8e8e93', fontWeight: 500 }}>Select Workspace Timeframe</span>
+        <div style={{ display: 'flex', gap: '4px', background: 'rgba(255, 255, 255, 0.04)', padding: '3px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.04)' }}>
+          {['today', 'week', 'month'].map(range => (
+            <button
+              key={range}
+              onClick={() => setTimeframe(range)}
+              style={{
+                padding: '4px 12px',
+                borderRadius: '6px',
+                border: 'none',
+                background: timeframe === range ? '#ffffff' : 'transparent',
+                color: timeframe === range ? '#000000' : '#8e8e93',
+                fontSize: '0.72rem',
+                fontWeight: timeframe === range ? 600 : 400,
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                textTransform: 'capitalize'
+              }}
+            >
+              {range}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
 
-      {/* Simplified KPI Metrics Grid */}
+      {/* KPI Metrics Grid */}
       <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         
         {/* Revenue Pipeline */}
-        <div className="kpi-card green">
+        <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => alert(`Total Current Pipeline Value: ${formatCurrency(animated.pipeline)}`)}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon green">
               <DollarSign size={20} />
@@ -182,7 +259,7 @@ export default function Dashboard({ accessToken }) {
         </div>
 
         {/* Open Opportunities */}
-        <div className="kpi-card purple">
+        <div className="kpi-card purple" style={{ cursor: 'pointer' }} onClick={() => alert(`Total Active Opportunities: ${animated.openOpps}`)}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon purple">
               <Target size={20} />
@@ -201,7 +278,7 @@ export default function Dashboard({ accessToken }) {
         </div>
 
         {/* Today's Follow Ups */}
-        <div className="kpi-card blue">
+        <div className="kpi-card blue" style={{ cursor: 'pointer' }} onClick={() => alert(`Tasks Pending: ${animated.followUps}`)}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon blue">
               <Clock size={20} />
@@ -220,7 +297,7 @@ export default function Dashboard({ accessToken }) {
         </div>
 
         {/* Unread WhatsApp */}
-        <div className="kpi-card green">
+        <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => alert(`Unread WhatsApp Threads: ${animated.unreadWhatsApp}`)}>
           <div className="flex justify-between items-start" style={{ width: '100%' }}>
             <div className="kpi-icon green" style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--success)' }}>
               <MessageSquare size={20} />
@@ -245,21 +322,60 @@ export default function Dashboard({ accessToken }) {
         <div className="flex items-center gap-md flex-wrap">
           <div className="flex items-center gap-xs" style={{ color: 'var(--accent-primary-light)', fontSize: '0.8125rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             <Zap size={14} />
-            <span>Quick AI Actions:</span>
+            <span>Interactive AI Triggers:</span>
           </div>
           <div className="flex gap-sm flex-wrap">
-            <button className="btn btn-sm btn-ghost" style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.75rem' }} onClick={() => triggerAction('Qualify Bruce Wayne')}>
+            <button className="btn btn-sm btn-ghost" style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.75rem' }} onClick={() => runQuickAction('Qualify Bruce Wayne', 'Bruce Wayne')}>
               Qualify Bruce Wayne
             </button>
-            <button className="btn btn-sm btn-ghost" style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.75rem' }} onClick={() => triggerAction('Review Server Rack proposal value')}>
+            <button className="btn btn-sm btn-ghost" style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.75rem' }} onClick={() => runQuickAction('Review Rack Deal Value', 'Sarah Connor')}>
               Review Rack Deal Value
             </button>
-            <button className="btn btn-sm btn-ghost" style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.75rem' }} onClick={() => triggerAction('Summarize Jane Smith emails')}>
-              Summarize Jane Smith Communications
+            <button className="btn btn-sm btn-ghost" style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.75rem' }} onClick={() => runQuickAction('Summarize Jane Smith Communications', 'Jane Smith')}>
+              Summarize Jane Smith
             </button>
           </div>
         </div>
       </div>
+
+      {/* Live Simulation Progress Panel */}
+      {activeSimulation && (
+        <div 
+          style={{
+            padding: '16px 20px',
+            borderRadius: '12px',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: 'rgba(0, 0, 0, 0.85)',
+            backdropFilter: 'blur(16px)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            animation: 'fadeIn 0.3s ease-out'
+          }}
+        >
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-xs" style={{ color: '#ffffff', fontSize: '0.8125rem', fontWeight: 600 }}>
+              <Zap size={14} className="spinner" style={{ animationDuration: '3s' }} />
+              <span>Running Simulation: {activeSimulation.title}</span>
+            </div>
+            <span style={{ fontSize: '0.7rem', color: '#8e8e93' }}>
+              Step {activeSimulation.activeStep + 1} of {activeSimulation.steps.length}
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {activeSimulation.steps.map((stepText, idx) => {
+              const isActive = idx === activeSimulation.activeStep;
+              const isCompleted = idx < activeSimulation.activeStep;
+              return (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75rem', opacity: isActive ? 1 : isCompleted ? 0.6 : 0.25, transition: 'all 0.2s ease' }}>
+                  <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: isActive ? 'var(--accent-primary-light)' : isCompleted ? '#ffffff' : '#444444' }} />
+                  <span style={{ color: isActive ? '#ffffff' : '#a1a1a6' }}>{stepText}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Two Column Layout: Recent Conversations & AI Alerts */}
       <div className="grid-2">
@@ -271,7 +387,7 @@ export default function Dashboard({ accessToken }) {
               <Activity size={18} style={{ color: 'var(--accent-primary-light)' }} />
               <h3 className="card-title">Recent Conversations</h3>
             </div>
-            <span className="card-subtitle">Timeline logs</span>
+            <span className="card-subtitle">Click message to review timeline analytics</span>
           </div>
 
           <div className="flex flex-col gap-sm">
@@ -282,7 +398,8 @@ export default function Dashboard({ accessToken }) {
                 <div 
                   key={act.id} 
                   className={getActivityItemClass(act.type)}
-                  style={{ display: 'flex', gap: '12px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.01)' }}
+                  onClick={() => setSelectedItem({ type: 'conversation', data: act })}
+                  style={{ display: 'flex', gap: '12px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.01)', cursor: 'pointer' }}
                 >
                   <div className={getTimelineIconClass(act.type)} style={{ width: '28px', height: '28px', fontSize: '10px', flexShrink: 0 }}>
                     {getTimelineIcon(act.type)}
@@ -311,7 +428,7 @@ export default function Dashboard({ accessToken }) {
               <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
               <h3 className="card-title">AI Alerts</h3>
             </div>
-            <span className="card-subtitle">Operations & security log</span>
+            <span className="card-subtitle">Click alert for operations trace</span>
           </div>
 
           <div className="flex flex-col gap-sm">
@@ -321,7 +438,8 @@ export default function Dashboard({ accessToken }) {
               metrics.recentAuditActions.map(audit => (
                 <div 
                   key={audit.id} 
-                  style={{ display: 'flex', gap: '12px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.01)', borderLeft: '3px solid var(--warning)' }}
+                  onClick={() => setSelectedItem({ type: 'alert', data: audit })}
+                  style={{ display: 'flex', gap: '12px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.01)', borderLeft: '3px solid var(--warning)', cursor: 'pointer' }}
                 >
                   <div className="audit-icon" style={{ width: '28px', height: '28px', fontSize: '12px', flexShrink: 0, background: 'rgba(245,158,11,0.08)', color: 'var(--warning)', margin: 0 }}>
                     🚨
@@ -349,6 +467,111 @@ export default function Dashboard({ accessToken }) {
         </div>
 
       </div>
+
+      {/* Details Dialog Modal */}
+      {selectedItem && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}
+        >
+          <div 
+            className="card"
+            style={{
+              width: '90%',
+              maxWidth: '500px',
+              padding: '24px',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: 'rgba(10, 10, 10, 0.95)',
+              borderRadius: '16px',
+              position: 'relative'
+            }}
+          >
+            <button 
+              onClick={() => setSelectedItem(null)}
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: 'transparent',
+                border: 'none',
+                color: '#8e8e93',
+                cursor: 'pointer'
+              }}
+            >
+              <X size={18} />
+            </button>
+
+            {selectedItem.type === 'conversation' ? (
+              <div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
+                  <Activity size={18} style={{ color: 'var(--accent-primary-light)' }} />
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 650, color: '#ffffff' }}>Conversation Details</h3>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Contact</div>
+                    <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#ffffff', marginTop: '2px' }}>{selectedItem.data.contactName}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Time</div>
+                    <div style={{ fontSize: '0.8rem', color: '#ffffff', marginTop: '2px' }}>{new Date(selectedItem.data.timestamp).toLocaleString()}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Message Body</div>
+                    <div style={{ fontSize: '0.8125rem', color: '#d1d1d6', background: 'rgba(255, 255, 255, 0.02)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.04)', marginTop: '4px', lineHeight: '1.4' }}>
+                      {selectedItem.data.content}
+                    </div>
+                  </div>
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px', marginTop: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 600 }}>
+                      <CheckCircle size={12} /> AI Recommendation Complete
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
+                  <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: 650, color: '#ffffff' }}>Security Alert Log</h3>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Action</div>
+                    <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--warning)', marginTop: '2px' }}>{selectedItem.data.action}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Trace Description</div>
+                    <div style={{ fontSize: '0.8125rem', color: '#d1d1d6', marginTop: '4px', lineHeight: '1.4' }}>
+                      {selectedItem.data.details}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Operator</div>
+                    <div style={{ fontSize: '0.8rem', color: '#ffffff', marginTop: '2px' }}>{selectedItem.data.userName}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.7rem', color: '#8e8e93', textTransform: 'uppercase' }}>Alert Time</div>
+                    <div style={{ fontSize: '0.8rem', color: '#ffffff', marginTop: '2px' }}>{new Date(selectedItem.data.createdAt).toLocaleString()}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

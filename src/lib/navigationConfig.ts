@@ -16,14 +16,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   },
   {
     key: 'crm',
-    label: 'CRM',
-    children: [
-      { key: 'crm-contacts', label: 'Contacts', parentKey: 'crm' },
-      { key: 'crm-companies', label: 'Companies', parentKey: 'crm' },
-      { key: 'crm-leads', label: 'Leads', parentKey: 'crm' },
-      { key: 'crm-opportunities', label: 'Opportunities', parentKey: 'crm' },
-      { key: 'crm-pipeline', label: 'Pipeline', parentKey: 'crm' }
-    ]
+    label: 'CRM'
   },
   {
     key: 'inbox',
