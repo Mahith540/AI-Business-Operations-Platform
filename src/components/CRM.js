@@ -3,12 +3,18 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Target, Search, Plus, Sparkles } from 'lucide-react';
 
-export default function CRM({ accessToken }) {
-  const [activeTab, setActiveTab] = useState('contacts');
+export default function CRM({ accessToken, initialTab }) {
+  const [activeTab, setActiveTab] = useState(initialTab || 'contacts');
   const [contacts, setContacts] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   
   // Inline contact form
   const [showAddForm, setShowAddForm] = useState(false);

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageSquare, Mail, Phone, Sparkles, Send, Info } from 'lucide-react';
 
-export default function UnifiedInbox({ accessToken }) {
+export default function UnifiedInbox({ accessToken, initialChannel }) {
   const [contacts, setContacts] = useState([]);
   const [selectedContact, setSelectedContact] = useState(null);
   const [timeline, setTimeline] = useState([]);
@@ -189,67 +189,76 @@ export default function UnifiedInbox({ accessToken }) {
             <div className="inbox-timeline-messages" style={{ overflowY: 'auto' }}>
               {loadingTimeline && timeline.length === 0 ? (
                 <div className="skeleton" style={{ height: '200px' }} />
-              ) : timeline.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-state-icon">📬</div>
-                  <h3 className="empty-state-title">Inbox Timeline Empty</h3>
-                  <p className="empty-state-text">No message logs or phone records documented for this account.</p>
-                </div>
               ) : (
-                [...timeline].reverse().map(item => (
-                  <div key={item.id} className="timeline-item">
-                    <div className={getTimelineIconClass(item.type)}>{getChannelIcon(item.type)}</div>
-                    <div className="timeline-content">
-                      <div className="timeline-meta">
-                        <span className={`timeline-direction ${item.direction}`}>
-                          {formatDirection(item.direction)}
-                        </span>
-                        <span>{new Date(item.timestamp).toLocaleString()}</span>
-                      </div>
-                      <div className="timeline-text">{item.content}</div>
+                (() => {
+                  const filtered = [...timeline].reverse().filter(item => {
+                    if (initialChannel === 'WHATSAPP') return item.type.startsWith('WHATSAPP');
+                    if (initialChannel === 'EMAIL') return item.type === 'EMAIL';
+                    if (initialChannel === 'CALL') return item.type === 'CALL';
+                    return true;
+                  });
 
-                      {/* AI Timeline analytics */}
-                      {(item.aiSummary || item.sentiment || item.intent || item.nextAction) && (
-                        <div className="timeline-ai-insights">
-                          {item.aiSummary && (
-                            <div className="ai-insight-item" style={{ gridColumn: 'span 2' }}>
-                              <div className="ai-insight-label">AI Executive Summary</div>
-                              <div className="ai-insight-value" style={{ fontWeight: 400, color: 'var(--text-primary)', fontSize: '0.75rem' }}>
-                                {item.aiSummary}
-                              </div>
-                            </div>
-                          )}
-                          {item.sentiment && (
-                            <div className="ai-insight-item">
-                              <div className="ai-insight-label">Sentiment Analyser</div>
-                              <div className="ai-insight-value flex items-center gap-sm">
-                                🎭 {item.sentiment}
-                              </div>
-                            </div>
-                          )}
-                          {item.intent && (
-                            <div className="ai-insight-item">
-                              <div className="ai-insight-label">Intent Tag</div>
-                              <div className="ai-insight-value flex items-center gap-sm">
-                                🔍 {item.intent}
-                              </div>
-                            </div>
-                          )}
-                          {item.nextAction && (
-                            <div className="ai-insight-item" style={{ gridColumn: 'span 2', marginTop: 'var(--space-xs)' }}>
-                              <div className="ai-insight-label flex items-center gap-sm" style={{ color: 'var(--warning)' }}>
-                                <Sparkles size={10} /> Recommended Action
-                              </div>
-                              <div className="ai-insight-value" style={{ color: 'var(--warning)', fontWeight: 600 }}>
-                                {item.nextAction}
-                              </div>
-                            </div>
-                          )}
+                  if (filtered.length === 0) {
+                    return (
+                      <div className="empty-state">
+                        <div className="empty-state-icon">📬</div>
+                        <h3 className="empty-state-title">Inbox Timeline Empty</h3>
+                        <p className="empty-state-text">No message logs or records match the selected channel filter.</p>
+                      </div>
+                    );
+                  }
+
+                  return filtered.map(item => (
+                    <div key={item.id} className="timeline-item">
+                      <div className={getTimelineIconClass(item.type)}>{getChannelIcon(item.type)}</div>
+                      <div className="timeline-content">
+                        <div className="timeline-meta">
+                          <span className={`timeline-direction ${item.direction}`}>
+                            {formatDirection(item.direction)}
+                          </span>
+                          <span>{new Date(item.timestamp).toLocaleString()}</span>
                         </div>
-                      )}
+                        <div className="timeline-text">{item.content}</div>
+
+                        {/* AI Timeline analytics */}
+                        {(item.aiSummary || item.sentiment || item.intent || item.nextAction) && (
+                          <div className="timeline-ai-insights">
+                            {item.aiSummary && (
+                              <div className="ai-insight-item" style={{ gridColumn: 'span 2' }}>
+                                <div className="ai-insight-label">AI Executive Summary</div>
+                                <div className="ai-insight-value" style={{ fontWeight: 400, color: 'var(--text-primary)', fontSize: '0.75rem' }}>
+                                  {item.aiSummary}
+                                </div>
+                              </div>
+                            )}
+                            {item.sentiment && (
+                              <div className="ai-insight-item">
+                                <div className="ai-insight-label">Sentiment</div>
+                                <div className="ai-insight-value">{item.sentiment}</div>
+                              </div>
+                            )}
+                            {item.intent && (
+                              <div className="ai-insight-item">
+                                <div className="ai-insight-label">Intent</div>
+                                <div className="ai-insight-value">{item.intent}</div>
+                              </div>
+                            )}
+                            {item.nextAction && (
+                              <div className="ai-insight-item" style={{ gridColumn: 'span 2', borderTop: '1px dashed var(--border-subtle)', paddingTop: '6px', marginTop: '4px' }}>
+                                <div className="ai-insight-label flex items-center gap-sm" style={{ color: 'var(--warning)' }}>
+                                  <Sparkles size={10} /> Recommended Action
+                                </div>
+                                <div className="ai-insight-value" style={{ color: 'var(--warning)', fontWeight: 600 }}>
+                                  {item.nextAction}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ));
+                })()
               )}
               <div ref={messagesEndRef} />
             </div>
