@@ -103,7 +103,8 @@ export async function POST(req) {
     response.headers.set('Set-Cookie', cookie);
     return response;
   } catch (error) {
-    console.error('Registration failed:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    console.error('Registration error:', error);
+    // Expose the error message directly to the frontend for debugging Vercel deployment
+    return NextResponse.json({ error: error.message || 'Internal Server Error', stack: error.stack }, { status: 500 });
   }
 }
