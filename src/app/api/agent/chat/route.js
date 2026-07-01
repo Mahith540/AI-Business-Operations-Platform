@@ -160,8 +160,40 @@ export async function POST(req) {
           else if (lowercaseMsg.includes('meeting') || lowercaseMsg.includes('schedule') || lowercaseMsg.includes('calendar')) {
             let targetContact = matchedContact;
             const title = `AI Alignment with ${targetContact ? targetContact.name : 'Client'}`;
-            const startTime = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(); // tomorrow
-            const endTime = new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString();
+            
+            // Dynamic date parser for mock mode
+            let targetDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // default to tomorrow
+            const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+            let timeString = 'Tomorrow (10:00 AM - 11:00 AM)';
+            let parsed = false;
+
+            for (let i = 0; i < months.length; i++) {
+              const monthName = months[i];
+              const monthRegex = new RegExp(`(\\d+)(?:st|nd|rd|th)?\\s*${monthName}|${monthName}\\s*(\\d+)`, 'i');
+              const match = lowercaseMsg.match(monthRegex);
+              if (match) {
+                const day = parseInt(match[1] || match[2], 10);
+                const currentYear = new Date().getFullYear();
+                targetDate = new Date(currentYear, i, day, 10, 0, 0);
+                timeString = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${day}, ${currentYear} (10:00 AM - 11:00 AM)`;
+                parsed = true;
+                break;
+              }
+            }
+
+            if (!parsed) {
+              const dayMatch = lowercaseMsg.match(/on (?:the\s*)?(\d+)(?:st|nd|rd|th)?/i);
+              if (dayMatch) {
+                const day = parseInt(dayMatch[1], 10);
+                const now = new Date();
+                targetDate = new Date(now.getFullYear(), now.getMonth(), day, 10, 0, 0);
+                const monthName = months[now.getMonth()];
+                timeString = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${day}, ${now.getFullYear()} (10:00 AM - 11:00 AM)`;
+              }
+            }
+
+            const startTime = targetDate.toISOString();
+            const endTime = new Date(targetDate.getTime() + 60 * 60 * 1000).toISOString();
 
             sendEvent('tool', {
               toolName: 'scheduleMeeting',
@@ -179,7 +211,7 @@ export async function POST(req) {
 
             assistantText = `I have successfully scheduled a calendar meeting:\n` +
               `- **Meeting Title**: "${title}"\n` +
-              `- **Time**: Tomorrow (10:00 AM - 11:00 AM)\n\n` +
+              `- **Time**: ${timeString}\n\n` +
               (targetContact ? `Linked to contact profile **${targetContact.name}**.` : `Created as unlinked calendar event.`);
             explanationText = `Scheduled calendar event. Confidence: 94%`;
           }
