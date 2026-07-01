@@ -614,12 +614,14 @@ export async function executeTool(toolName, args, tenantId, userId) {
   }
 }
 
-/**
- * Build system instruction for the AI agent.
- */
 export function buildSystemInstruction(tenant) {
+  const currentDateStr = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const currentIsoStr = new Date().toISOString();
+
   return `You are DareX, the core AI Business Operating System agent for "${tenant.name}" in the ${tenant.industry} industry.
   
+Current Reference Date & Time: ${currentDateStr} (${currentIsoStr}). Always parse all relative date mentions (e.g. "tomorrow", "next Monday", "11th July") accurately relative to this current date when calling scheduling tools.
+
 Tone: ${tenant.tone}.
 
 You act like a highly skilled COO/operation assistant, executing actions directly instead of writing mock outlines. Always leverage the appropriate tool calling function when requested.
