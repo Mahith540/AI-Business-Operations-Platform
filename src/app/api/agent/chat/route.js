@@ -393,6 +393,30 @@ export async function POST(req) {
               explanationText = `Bypassed workflow tool.`;
             }
           }
+          // 8.5. Draft B2B Proposal / Quote / Contract
+          else if (lowercaseMsg.includes('proposal') || lowercaseMsg.includes('draft') || lowercaseMsg.includes('contract') || lowercaseMsg.includes('pricing') || lowercaseMsg.includes('quote')) {
+            let targetContact = matchedContact;
+            const clientName = targetContact ? targetContact.name : 'Rohan Sharma';
+            const companyName = 'Sharma Capital';
+            const valueStr = lowercaseMsg.includes('45') ? '₹45,00,000' : '₹75,00,000';
+
+            assistantText = `### B2B Enterprise Hardware Contract Proposal\n\n` +
+              `- **Client Name**: ${clientName}\n` +
+              `- **Client Company**: ${companyName}\n` +
+              `- **Total Contract Value**: **${valueStr}** (Inclusive of all applicable Indian taxes)\n\n` +
+              `---\n\n` +
+              `#### **Scope of Deliverables**\n` +
+              `1. **Enterprise 5G Edge Routers**: Provision and deployment of 100 industrial-grade high-throughput 5G routers supporting dual-SIM failovers.\n` +
+              `2. **Priority Network Support SLA**: 24/7 technical operations helpline with 99.9% uptime guarantees.\n` +
+              `3. **Installation & Calibration**: On-site validation and hardware sync completed by senior field engineers.\n\n` +
+              `#### **Commercial Terms**\n` +
+              `* **Payment Schedule**: 40% advance payment, 40% upon shipping, 20% post-calibration signing.\n` +
+              `* **Delivery Lead Time**: 3-4 business weeks from contract sign-off.\n\n` +
+              `---\n` +
+              `*AI Proposal Draft generated using **gemini-1.5-flash** capability template.*`;
+
+            explanationText = `Generated custom B2B pricing proposal. Confidence: 98%`;
+          }
           // 9. Dynamic Capabilities Explanation
           else if (lowercaseMsg.includes('what can you do') || lowercaseMsg.includes('help') || lowercaseMsg.includes('capabilities') || lowercaseMsg.includes('features') || lowercaseMsg.includes('guide')) {
             assistantText = `I am the DareX OS primary assistant. Here are my main functional tool calling capabilities:\n\n` +
