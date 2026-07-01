@@ -644,12 +644,14 @@ Executed:
 
 /**
  * Get a Gemini model configured with tools and system instruction.
+ * Uses gemini-1.5-flash (more generous free quota than 2.0-flash)
  */
 export function getAgentModel(tenant) {
   if (!genAI) return null;
 
+  // gemini-1.5-flash has higher RPM/daily limits on the free tier
   const model = genAI.getGenerativeModel({
-    model: 'gemini-2.0-flash',
+    model: 'gemini-1.5-flash',
     tools: aiTools,
     systemInstruction: buildSystemInstruction(tenant)
   });
