@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, Zap, Play, Terminal, Shield, Sparkles, Code, CheckCircle, Info } from 'lucide-react';
 
 interface AISkill {
@@ -167,10 +166,10 @@ const PREDEFINED_SKILLS: AISkill[] = [
 ];
 
 export default function AIActions() {
-  const [selectedSkill, setSelectedSkill] = useState<AISkill>(PREDEFINED_SKILLS[0]);
+  const [selectedSkill, setSelectedSkill] = useState(PREDEFINED_SKILLS[0]);
   const [inputText, setInputText] = useState('I need a demo of the server racks, please send details on pricing and bulk quote options.');
-  const [logs, setLogs] = useState<string[]>([]);
-  const [resultJson, setResultJson] = useState<Record<string, any> | null>(null);
+  const [logs, setLogs] = useState([]);
+  const [resultJson, setResultJson] = useState(null);
   const [running, setRunning] = useState(false);
 
   const executeSkill = () => {
