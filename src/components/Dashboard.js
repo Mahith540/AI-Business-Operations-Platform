@@ -437,51 +437,10 @@ export default function Dashboard({ accessToken, onViewChange }) {
         </div>
       )}
 
-      {/* Two Column Layout: Recent Conversations & AI Alerts */}
-      <div className="grid-2">
+      {/* Full Width Layout: AI Recommended Actions */}
+      <div className="flex flex-col">
         
-        {/* Left Column: Recent Conversations */}
-        <div className="card">
-          <div className="card-header" style={{ marginBottom: 'var(--space-lg)' }}>
-            <div className="flex items-center gap-sm">
-              <Activity size={18} style={{ color: 'var(--accent-primary-light)' }} />
-              <h3 className="card-title">Recent Conversations</h3>
-            </div>
-            <span className="card-subtitle">Click message to review timeline analytics</span>
-          </div>
-
-          <div className="flex flex-col gap-sm">
-            {metrics.recentActivity.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', padding: '16px 0' }}>No recent conversations logged.</p>
-            ) : (
-              metrics.recentActivity.map(act => (
-                <div 
-                  key={act.id} 
-                  className={getActivityItemClass(act.type)}
-                  onClick={() => setSelectedItem({ type: 'conversation', data: act })}
-                  style={{ display: 'flex', gap: '12px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.01)', cursor: 'pointer' }}
-                >
-                  <div className={getTimelineIconClass(act.type)} style={{ width: '28px', height: '28px', fontSize: '10px', flexShrink: 0 }}>
-                    {getTimelineIcon(act.type)}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>{act.contactName}</span>
-                      <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
-                        {new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {act.content}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: AI Recommended Actions */}
+        {/* AI Recommended Actions */}
         <div className="card">
           <div className="card-header" style={{ marginBottom: 'var(--space-lg)' }}>
             <div className="flex items-center gap-sm">
