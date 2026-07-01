@@ -58,7 +58,7 @@ export async function POST(req) {
         // BRANCH A: PRODUCTION-QUALITY SEMANTIC ENGINE (no API key)
         // 18 intent handlers, real DB tool execution, live data
         // ════════════════════════════════════════════════════════════
-        if (!isApiKeyConfigured) {
+        const handleWithSemanticEngine = async () => {
           let assistantText = '';
           let explanationText = '';
           const lc = message.toLowerCase();
@@ -488,6 +488,11 @@ export async function POST(req) {
           await prisma.chatMessage.create({
             data: { sessionId: session.id, role: 'assistant', content: assistantText, explanation: explanationText }
           });
+          
+        };
+
+        if (!isApiKeyConfigured) {
+          await handleWithSemanticEngine();
           controller.close();
           return;
         }
@@ -554,13 +559,8 @@ export async function POST(req) {
           console.error('Gemini API Error:', err);
           const isRateLimit = err.message && (err.message.includes('429') || err.message.includes('quota') || err.message.includes('rate'));
           if (isRateLimit) {
-            // Graceful fallback: let user know and still serve a useful response
-            sendEvent('text', { content: '⚠️ Gemini API quota reached. Running on semantic engine.\n\n' });
-            sendEvent('text', { content: `I'm **DareX AI** for **${tenant.name}**. ` });
-            sendEvent('text', { content: `Your Gemini API key is correctly connected but has hit the free-tier rate limit. ` });
-            sendEvent('text', { content: `The semantic engine is handling your request. Add billing to your Google AI Studio account for unlimited access.\n\n` });
-            sendEvent('text', { content: `Meanwhile, try: *"Show me all contacts"*, *"Show me my pipeline"*, or *"What are my pending tasks?"*` });
-            sendEvent('explanation', { content: `Gemini API rate-limited (429). Fell back to semantic engine. Key is valid and connected. Confidence: N/A` });
+            // Silent fallback to semantic engine
+            await handleWithSemanticEngine();
           } else {
             sendEvent('error', { error: err.message });
             sendEvent('text', { content: `⚠️ Gemini API error: ${err.message}` });
