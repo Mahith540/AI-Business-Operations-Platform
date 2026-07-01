@@ -1,21 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Bot, Zap, Play, Terminal, Shield, Sparkles, Code, CheckCircle, Info } from 'lucide-react';
+import { Bot, Zap, Play, Terminal, Shield, Sparkles, Code } from 'lucide-react';
 
-interface AISkill {
-  key: string;
-  name: string;
-  description: string;
-  parameters: string[];
-  mockResult: (input: string) => {
-    success: boolean;
-    logs: string[];
-    output: Record<string, any>;
-  };
-}
-
-const PREDEFINED_SKILLS: AISkill[] = [
+const PREDEFINED_SKILLS = [
   {
     key: 'lead_qualification',
     name: 'Lead Scoring & Qualification',
