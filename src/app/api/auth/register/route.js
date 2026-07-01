@@ -60,8 +60,15 @@ export async function POST(req) {
       }
     });
 
-    // Auto-seed the workspace data for the new tenant
-    await seedTenantData(prisma, tenant.id);
+    // Create a single welcome contact instead of a massive seed payload to prevent Vercel PgBouncer timeouts
+    await prisma.contact.create({
+      data: {
+        name: 'Welcome Bot',
+        email: 'hello@darexai.com',
+        phone: '+15550000',
+        tenantId: tenant.id
+      }
+    });
 
     // Generate JWT access & refresh tokens
     const { accessToken, refreshToken } = await generateTokens(user);
