@@ -38,7 +38,6 @@ const PAGE_META = {
   'knowledge-base': { title: 'Knowledge Base', subtitle: 'Source information and references' },
   notifications: { title: 'Notifications Center', subtitle: 'System updates and alerts' },
   audit: { title: 'Audit Trail', subtitle: 'Security and compliance trail' },
-  'activity-timeline': { title: 'System Activity Timeline', subtitle: 'Operations event logs' },
   'admin-team': { title: 'Team Management', subtitle: 'Manage organization workspace members' },
   'admin-users': { title: 'User Management', subtitle: 'Tenant permissions and profiles' },
   'admin-roles': { title: 'Roles & Permissions', subtitle: 'Workspace role policies' },

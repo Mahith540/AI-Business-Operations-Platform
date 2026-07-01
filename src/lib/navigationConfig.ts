@@ -48,10 +48,6 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     label: 'Audit Logs'
   },
   {
-    key: 'activity-timeline',
-    label: 'Activity Timeline'
-  },
-  {
     key: 'administration',
     label: 'Administration',
     children: [
