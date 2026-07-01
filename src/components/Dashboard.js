@@ -189,7 +189,7 @@ export default function Dashboard({ accessToken, onViewChange }) {
   if (loading) {
     return (
       <div style={{ animation: 'fadeIn 0.5s ease-out' }}>
-        <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <div className="kpi-grid">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="kpi-card skeleton" style={{ height: '120px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-subtle)', borderRadius: '12px' }} />
           ))}
@@ -237,7 +237,7 @@ export default function Dashboard({ accessToken, onViewChange }) {
       </div>
 
       {/* KPI Metrics Grid */}
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+      <div className="kpi-grid">
         
         {/* Revenue Pipeline */}
         <div className="kpi-card green" style={{ cursor: 'pointer' }} onClick={() => onViewChange && onViewChange('crm')}>

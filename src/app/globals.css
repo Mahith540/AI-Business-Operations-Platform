@@ -593,10 +593,25 @@ body {
 /* ═══════ MAIN CONTENT ═══════ */
 .main-content {
   flex: 1;
-  margin-left: var(--sidebar-width);
-  padding: var(--space-xl) var(--space-2xl);
+  margin-left: 260px;
+  padding: 40px 60px;
   min-height: 100vh;
   position: relative;
+  transition: all 0.3s ease;
+}
+
+@media (max-width: 1024px) {
+  .main-content {
+    margin-left: 200px;
+    padding: 30px var(--space-md);
+  }
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 120px;
+    padding: var(--space-md);
+  }
 }
 
 .page-header {
@@ -1730,6 +1745,12 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: var(--space-md);
+}
+
+@media (max-width: 1024px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .grid-3 {

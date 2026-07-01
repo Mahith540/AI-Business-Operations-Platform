@@ -199,7 +199,7 @@ export default function HomePage() {
         </div>
 
         {/* Main Content Pane */}
-        <main className="main-content" style={{ marginLeft: '260px', padding: '40px 60px' }}>
+        <main className="main-content">
           <div className="page-header" style={{ marginBottom: '32px' }}>
             <h1 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="page-header-gradient" style={{ background: 'linear-gradient(to right, #ffffff, #888888)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
