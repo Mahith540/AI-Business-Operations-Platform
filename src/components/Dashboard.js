@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Target, DollarSign, Clock, MessageSquare, ShieldAlert, Activity, ArrowUpRight, Zap, Mail, Phone, X, CheckCircle, Info, Calendar } from 'lucide-react';
+import { Target, DollarSign, Clock, MessageSquare, ShieldAlert, Activity, ArrowUpRight, Zap, Mail, Phone, X, CheckCircle, Info, Calendar, Sparkles } from 'lucide-react';
 
 export default function Dashboard({ accessToken, onViewChange }) {
   const [metrics, setMetrics] = useState(null);
@@ -12,6 +12,66 @@ export default function Dashboard({ accessToken, onViewChange }) {
   // Interactive Modals / Overlay States
   const [selectedItem, setSelectedItem] = useState(null); // { type: 'conversation' | 'alert', data: any }
   const [activeSimulation, setActiveSimulation] = useState(null); // { title: string, steps: string[], activeStep: number }
+  const [dashboardActions, setDashboardActions] = useState([
+    {
+      id: 'da-1',
+      title: 'Qualify Inquiry: Clark Kent',
+      description: 'Analyze Kent’s WhatsApp intent score and auto-dispatch media kits.',
+      type: 'workflow',
+      status: 'pending',
+      actionText: 'Execute Workflow'
+    },
+    {
+      id: 'da-2',
+      title: 'Draft Router Quote: Rohan Sharma',
+      description: 'Prompt AI agent to outline 100 enterprise 5G router pricing terms.',
+      type: 'agent',
+      status: 'pending',
+      actionText: 'Ask AI Agent'
+    },
+    {
+      id: 'da-3',
+      title: 'Trigger Onboarding: Kabir Singh',
+      description: 'Initialize B2B logistics client workflow and launch folder nodes.',
+      type: 'workflow',
+      status: 'pending',
+      actionText: 'Execute Workflow'
+    },
+    {
+      id: 'da-4',
+      title: 'Sync Call Follow Up: Jane Smith',
+      description: 'Schedule technical rack drawings review next Tuesday.',
+      type: 'task',
+      status: 'pending',
+      actionText: 'Schedule Task'
+    }
+  ]);
+
+  const handleQuickActionClick = (action) => {
+    if (action.status !== 'pending') return;
+
+    if (action.type === 'agent') {
+      localStorage.setItem('pending_agent_message', `Sarah, please draft a B2B enterprise 5G router pricing contract proposal for Rohan Sharma valued at ₹45,00,000.`);
+      if (onViewChange) onViewChange('agent');
+    } else {
+      setDashboardActions(prev => prev.map(a => a.id === action.id ? { ...a, status: 'running' } : a));
+      
+      let step = 0;
+      const interval = setInterval(() => {
+        step++;
+        if (step > 3) {
+          clearInterval(interval);
+          setDashboardActions(prev => prev.map(a => a.id === action.id ? { ...a, status: 'completed' } : a));
+          if (metrics) {
+            setMetrics(prev => ({
+              ...prev,
+              pendingFollowUps: Math.max(0, prev.pendingFollowUps - 1)
+            }));
+          }
+        }
+      }, 700);
+    }
+  };
 
   const [animated, setAnimated] = useState({
     pipeline: 0,
@@ -421,48 +481,66 @@ export default function Dashboard({ accessToken, onViewChange }) {
           </div>
         </div>
 
-        {/* Right Column: AI Alerts */}
+        {/* Right Column: AI Recommended Actions */}
         <div className="card">
           <div className="card-header" style={{ marginBottom: 'var(--space-lg)' }}>
             <div className="flex items-center gap-sm">
-              <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
-              <h3 className="card-title">AI Alerts</h3>
+              <Sparkles size={18} style={{ color: 'var(--warning)' }} />
+              <h3 className="card-title">AI Recommended Actions</h3>
             </div>
-            <span className="card-subtitle">Click alert for operations trace</span>
+            <span className="card-subtitle">Click trigger to run automated tasks</span>
           </div>
 
           <div className="flex flex-col gap-sm">
-            {metrics.recentAuditActions.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', padding: '16px 0' }}>No alerts recorded.</p>
-            ) : (
-              metrics.recentAuditActions.map(audit => (
-                <div 
-                  key={audit.id} 
-                  onClick={() => setSelectedItem({ type: 'alert', data: audit })}
-                  style={{ display: 'flex', gap: '12px', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.01)', borderLeft: '3px solid var(--warning)', cursor: 'pointer' }}
-                >
-                  <div className="audit-icon" style={{ width: '28px', height: '28px', fontSize: '12px', flexShrink: 0, background: 'rgba(245,158,11,0.08)', color: 'var(--warning)', margin: 0 }}>
-                    🚨
+            {dashboardActions.map(action => (
+              <div 
+                key={action.id} 
+                style={{ 
+                  display: 'flex', 
+                  gap: '12px', 
+                  padding: '12px', 
+                  borderRadius: '12px', 
+                  border: '1px solid var(--border-subtle)', 
+                  background: action.status === 'completed' ? 'rgba(16,185,129,0.02)' : 'rgba(255,255,255,0.01)', 
+                  borderLeft: action.status === 'completed' ? '3px solid var(--success)' : action.status === 'running' ? '3px solid var(--warning)' : '3px solid var(--accent-primary)',
+                  transition: 'all 0.2s ease',
+                  opacity: action.status === 'completed' ? 0.75 : 1
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 650, color: '#ffffff', textDecoration: action.status === 'completed' ? 'line-through' : 'none' }}>
+                    {action.title}
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="flex justify-between items-center">
-                      <span className="audit-action" style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 600 }}>
-                        {audit.action}
-                      </span>
-                      <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
-                        {new Date(audit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
+                  <p style={{ fontSize: '0.725rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                    {action.description}
+                  </p>
+                  
+                  {action.status === 'running' && (
+                    <div style={{ marginTop: '8px', fontSize: '0.6875rem', color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span className="spinner-icon" style={{ display: 'inline-block', width: '10px', height: '10px', border: '1.5px solid var(--warning)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                      <span>AI Engine simulating operations pipeline...</span>
                     </div>
-                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {audit.details}
-                    </p>
-                    <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                      Operator: {audit.userName}
+                  )}
+
+                  {action.status === 'completed' && (
+                    <div style={{ marginTop: '8px', fontSize: '0.6875rem', color: 'var(--success)', fontWeight: 600 }}>
+                      ✓ Action Executed & Logged to Audit Log!
                     </div>
-                  </div>
+                  )}
                 </div>
-              ))
-            )}
+
+                <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
+                  <button 
+                    className={`btn btn-sm ${action.status === 'completed' ? 'btn-ghost' : 'btn-primary'}`} 
+                    disabled={action.status !== 'pending'}
+                    onClick={() => handleQuickActionClick(action)}
+                    style={{ fontSize: '0.6875rem', padding: '6px 10px', borderRadius: '6px' }}
+                  >
+                    {action.status === 'running' ? 'Running...' : action.status === 'completed' ? 'Done' : action.actionText}
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

@@ -111,6 +111,18 @@ export default function AIAgentChat({ accessToken }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isStreaming, activeTool]);
 
+  useEffect(() => {
+    if (currentSessionId) {
+      const pendingMsg = localStorage.getItem('pending_agent_message');
+      if (pendingMsg) {
+        localStorage.removeItem('pending_agent_message');
+        setTimeout(() => {
+          handleSend(pendingMsg);
+        }, 800);
+      }
+    }
+  }, [currentSessionId]);
+
   const handleSend = async (textToSend) => {
     const text = textToSend || input;
     if (!text.trim() || isStreaming) return;
