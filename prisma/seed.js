@@ -82,15 +82,32 @@ async function main() {
 
   const company3 = await prisma.company.create({
     data: {
-      name: 'Miller Bakery Enterprise',
-      domain: 'millerbakery.com',
-      industry: 'Food & Beverage',
-      tenantId: tenant2.id
+      name: 'Sharma Capital',
+      domain: 'sharmacapital.in',
+      industry: 'Financial Services',
+      tenantId: tenant1.id
+    }
+  });
+
+  const company4 = await prisma.company.create({
+    data: {
+      name: 'Patel Ventures',
+      domain: 'patelventures.in',
+      industry: 'Venture Capital',
+      tenantId: tenant1.id
+    }
+  });
+
+  const company5 = await prisma.company.create({
+    data: {
+      name: 'Singh Logistics',
+      domain: 'singhlogistics.com',
+      industry: 'Logistics & Supply Chain',
+      tenantId: tenant1.id
     }
   });
 
   console.log('Seeding contacts...');
-  // Tenant 1 Contacts
   const contact1 = await prisma.contact.create({
     data: {
       name: 'John Doe',
@@ -115,27 +132,65 @@ async function main() {
     data: {
       name: 'Mahith',
       email: 'mahithnaidu540@gmail.com',
-      phone: '+9542130703',
+      phone: '+919542130703',
+      tenantId: tenant1.id
+    }
+  });
+
+  const contactSharma = await prisma.contact.create({
+    data: {
+      name: 'Rohan Sharma',
+      email: 'rohan@sharmacapital.in',
+      phone: '+919812345678',
+      companyId: company3.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  const contactPatel = await prisma.contact.create({
+    data: {
+      name: 'Aditi Patel',
+      email: 'aditi@patelventures.in',
+      phone: '+919912345678',
+      companyId: company4.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  const contactSingh = await prisma.contact.create({
+    data: {
+      name: 'Kabir Singh',
+      email: 'kabir@singhlogistics.com',
+      phone: '+919712345678',
+      companyId: company5.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  const contactIyer = await prisma.contact.create({
+    data: {
+      name: 'Meera Iyer',
+      email: 'meera@iyerconsulting.com',
+      phone: '+919612345678',
+      tenantId: tenant1.id
+    }
+  });
+
+  const contactVerma = await prisma.contact.create({
+    data: {
+      name: 'Vikram Verma',
+      email: 'vikram@vermatech.co.in',
+      phone: '+919512345678',
       tenantId: tenant1.id
     }
   });
 
   // Tenant 2 Contacts
-  const contact3 = await prisma.contact.create({
+  const contactPulse1 = await prisma.contact.create({
     data: {
       name: 'Bob Miller',
       email: 'bob@millerbakery.com',
       phone: '+15550300',
-      companyId: company3.id,
-      tenantId: tenant2.id
-    }
-  });
-
-  const contact4 = await prisma.contact.create({
-    data: {
-      name: 'Alice Johnson',
-      email: 'alice@boutiquestyle.com',
-      phone: '+15550400',
       tenantId: tenant2.id
     }
   });
@@ -152,25 +207,14 @@ async function main() {
     }
   });
 
-  await prisma.lead.create({
-    data: {
-      name: 'Clark Kent',
-      email: 'clark@dailyplanet.com',
-      phone: '+15550888',
-      status: 'NURTURING',
-      source: 'Direct Outreach',
-      tenantId: tenant2.id
-    }
-  });
-
   console.log('Seeding opportunities...');
-  // Tenant 1 Opportunities
+  // Tenant 1 Opportunities (Lakhs/Crores INR values)
   await prisma.opportunity.create({
     data: {
       title: '10x AI Server Rack Deal',
-      value: 7500000.0,
+      value: 7500000.0, // 75 Lakhs
       status: 'QUALIFIED',
-      nextBestAction: 'Schedule technical spec presentation with Sarah Conner next Tuesday.',
+      nextBestAction: 'Schedule technical spec presentation with Sarah Connor next Tuesday.',
       contactId: contact1.id,
       tenantId: tenant1.id
     }
@@ -179,135 +223,215 @@ async function main() {
   await prisma.opportunity.create({
     data: {
       title: 'Edge Computing Setup',
-      value: 1500000.0,
+      value: 1500000.0, // 15 Lakhs
       status: 'LEAD',
-      nextBestAction: 'AI Suggestion: Send WhatsApp message to Jane Smith with enterprise specifications brochure.',
+      nextBestAction: 'AI Suggestion: Send WhatsApp message to Jane Smith with specifications brochure.',
       contactId: contact2.id,
       tenantId: tenant1.id
     }
   });
 
-  // Tenant 2 Opportunities
   await prisma.opportunity.create({
     data: {
-      title: 'SEO Retainer',
-      value: 350000.0,
+      title: '5G Router Hardware Contract',
+      value: 4500000.0, // 45 Lakhs
       status: 'CONTACTED',
-      nextBestAction: 'Share local search engine audit report completed last week.',
-      contactId: contact3.id,
-      tenantId: tenant2.id
+      nextBestAction: 'Prepare B2B bulk pricing proposal quote and email contact.',
+      contactId: contactSharma.id,
+      tenantId: tenant1.id
     }
   });
 
   await prisma.opportunity.create({
     data: {
-      title: 'Full Social Media Revamp',
-      value: 1200000.0,
+      title: 'Liquid Cooling Prototype Sync',
+      value: 1250000.0, // 12.5 Lakhs
+      status: 'LEAD',
+      nextBestAction: 'AI Suggestion: Schedule discovery call or prototype demo.',
+      contactId: contactPatel.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  await prisma.opportunity.create({
+    data: {
+      title: 'Enterprise Cloud Migration',
+      value: 9500000.0, // 95 Lakhs
       status: 'WON',
-      nextBestAction: 'Onboard Alice on Content Calendars and assign campaign manager.',
-      contactId: contact4.id,
-      tenantId: tenant2.id
+      nextBestAction: 'Trigger customer onboarding playbook and assign manager.',
+      contactId: contactSingh.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  await prisma.opportunity.create({
+    data: {
+      title: 'GPU Cluster Expansion Phase 2',
+      value: 18000000.0, // 1.8 Crore
+      status: 'QUALIFIED',
+      nextBestAction: 'Schedule GPU allocation confirmation call with Vikram.',
+      contactId: contactVerma.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  await prisma.opportunity.create({
+    data: {
+      title: 'IoT Fleet Management Integration',
+      value: 2200000.0, // 22 Lakhs
+      status: 'LOST',
+      nextBestAction: 'Evaluate reason for lost deal (pricing vs competitor product).',
+      contactId: contactIyer.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  await prisma.opportunity.create({
+    data: {
+      title: 'Smart Factory Automation Deal',
+      value: 6500000.0, // 65 Lakhs
+      status: 'CONTACTED',
+      nextBestAction: 'AI Suggestion: Log demo session details and outline factory network parameters.',
+      contactId: contact2.id,
+      tenantId: tenant1.id
     }
   });
 
   console.log('Seeding communication timelines...');
-  // John Doe Timeline
+  // Timeline messages
   await prisma.communicationTimelineItem.create({
     data: {
-      contactId: contact1.id,
+      contactId: contactSharma.id,
       tenantId: tenant1.id,
       type: 'WHATSAPP_IN',
-      content: 'Hey Sarah! Heard about your liquid-cooled server racks. Do they support high-density configurations, and what is the typical lead time?',
+      content: 'Hello, we need a quote for 100 enterprise 5G routers. Is there a bulk discount available?',
       direction: 'incoming',
-      aiSummary: 'Customer inquiring about cooling capability and lead times for server racks.',
+      aiSummary: 'Customer requesting quote and volume discount details on 5G hardware.',
       sentiment: 'Positive',
       intent: 'Buying',
-      nextAction: 'Confirm cooling configuration specifications.',
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000)
+      nextAction: 'Calculate volume tier discount.',
+      timestamp: new Date(Date.now() - 6 * 3600000)
     }
   });
 
   await prisma.communicationTimelineItem.create({
     data: {
-      contactId: contact1.id,
+      contactId: contactSharma.id,
       tenantId: tenant1.id,
       type: 'WHATSAPP_OUT',
-      content: 'Hi John, yes, they fully support high-density arrays up to 40kW per rack. Typical lead time is 4-6 weeks depending on custom configurations.',
+      content: 'Hi Rohan! Yes, we offer up to a 15% discount for orders exceeding 50 units. I am drafting a proposal now.',
       direction: 'outgoing',
-      aiSummary: 'Replied with server technical metrics and delivery times.',
+      aiSummary: 'Confirmed volume discount pricing policy.',
       sentiment: 'Neutral',
       intent: 'Support',
-      timestamp: new Date(Date.now() - 23 * 60 * 60 * 1000)
+      timestamp: new Date(Date.now() - 5 * 3600000)
     }
   });
 
   await prisma.communicationTimelineItem.create({
     data: {
-      contactId: contact1.id,
+      contactId: contactSingh.id,
       tenantId: tenant1.id,
-      type: 'CALL',
-      content: 'Phone Call with John. Discussed their data center power requirements. John wants a detailed quote for 10 racks. He seemed happy with the tech specs.',
-      direction: 'outgoing',
-      aiSummary: 'Detailed spec alignment phone discussion.',
+      type: 'EMAIL',
+      content: 'Dear Sarah, the cloud contract is finalized. Let us start onboarding on Monday.',
+      direction: 'incoming',
+      aiSummary: 'Client confirmed cloud contract execution and onboarding schedule.',
       sentiment: 'Positive',
       intent: 'Buying',
-      nextAction: 'Prepare custom price proposal.',
-      timestamp: new Date(Date.now() - 10 * 60 * 60 * 1000)
+      nextAction: 'Initiate onboarding playbook.',
+      timestamp: new Date(Date.now() - 24 * 3600000)
     }
   });
 
-  // Bob Miller Timeline
   await prisma.communicationTimelineItem.create({
     data: {
-      contactId: contact3.id,
-      tenantId: tenant2.id,
-      type: 'EMAIL',
-      content: 'Hi Pulse Team, we are seeing a drop in our local Google Maps rankings. Our bakery needs more foot traffic. Can you audit our SEO?',
-      direction: 'incoming',
-      aiSummary: 'Lead requesting local SEO audit to increase bakery traffic.',
-      sentiment: 'Negative',
-      intent: 'Query',
-      nextAction: 'Generate local SEO audit.',
-      timestamp: new Date(Date.now() - 36 * 60 * 60 * 1000)
+      contactId: contactPatel.id,
+      tenantId: tenant1.id,
+      type: 'CALL',
+      content: 'Phone call with Aditi. She requested a prototype demo. Shared technical details and availability.',
+      direction: 'outgoing',
+      aiSummary: 'Technical demo scheduling alignment call.',
+      sentiment: 'Positive',
+      intent: 'Buying',
+      nextAction: 'Schedule calendar slot.',
+      timestamp: new Date(Date.now() - 12 * 3600000)
     }
   });
 
   console.log('Seeding tasks...');
   await prisma.task.create({
     data: {
-      title: 'Send Custom Quote to John',
-      description: 'Prepare B2B pricing sheet for 10 liquid cooled racks with 15% bulk discount.',
+      title: 'Send Custom Quote to Rohan',
+      description: 'Prepare B2B pricing sheet for 100 routers with 15% bulk discount.',
       status: 'PENDING',
-      dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      contactId: contact1.id,
+      priority: 'HIGH',
+      dueDate: new Date(Date.now() + 12 * 3600000),
+      contactId: contactSharma.id,
       tenantId: tenant1.id
     }
   });
 
   await prisma.task.create({
     data: {
-      title: 'Draft local SEO Audit report for Bob',
-      description: 'Analyze competitors keywords and local map placements for Miller Bakery.',
+      title: 'Confirm Onboarding for Kabir',
+      description: 'Assign onboarding engineer and schedule kick-off call.',
       status: 'PENDING',
-      dueDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
-      contactId: contact3.id,
-      tenantId: tenant2.id
-    }
-  });
-
-  console.log('Seeding meetings...');
-  await prisma.meeting.create({
-    data: {
-      title: 'AI Server Spec Alignment',
-      description: 'Review technical server drawings and rack space with John.',
-      startTime: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      endTime: new Date(Date.now() + 25 * 60 * 60 * 1000),
-      contactId: contact1.id,
+      priority: 'MEDIUM',
+      dueDate: new Date(Date.now() + 36 * 3600000),
+      contactId: contactSingh.id,
       tenantId: tenant1.id
     }
   });
 
-  console.log('Seeding documents...');
+  await prisma.task.create({
+    data: {
+      title: 'Share Prototype Catalog with Aditi',
+      description: 'Email liquid cooling technical documents and catalog.',
+      status: 'COMPLETED',
+      priority: 'LOW',
+      dueDate: new Date(Date.now() - 6 * 3600000),
+      contactId: contactPatel.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  console.log('Seeding meetings for Calendar highlights...');
+  // Calendar items (activities)
+  const now = new Date();
+  await prisma.meeting.create({
+    data: {
+      title: '5G Router Discovery Sync',
+      description: 'Review technical router specs and pricing tiers with Rohan.',
+      startTime: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0),
+      endTime: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 11, 0),
+      contactId: contactSharma.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  await prisma.meeting.create({
+    data: {
+      title: 'GPU Cluster Architecture Spec Review',
+      description: 'Deep-dive review of Vikram’s server drawings.',
+      startTime: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 14, 0),
+      endTime: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 16, 0),
+      contactId: contactVerma.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  await prisma.meeting.create({
+    data: {
+      title: 'Liquid Cooling Demo Call',
+      description: 'Live test run of cooling setup.',
+      startTime: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 11, 30),
+      endTime: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 30),
+      contactId: contactPatel.id,
+      tenantId: tenant1.id
+    }
+  });
+
+  console.log('Seeding documents & notes...');
   await prisma.document.create({
     data: {
       name: 'Liquid_Cooling_Specs_v2.pdf',
@@ -318,12 +442,11 @@ async function main() {
     }
   });
 
-  console.log('Seeding notes...');
   await prisma.note.create({
     data: {
-      title: 'John Doe Meeting Follow-up Note',
-      content: 'John requested bulk tier pricing. High interest in 40kW server racks.',
-      contactId: contact1.id,
+      title: 'Rohan Sharma Meeting Notes',
+      content: 'High interest in 100 routers. Target deployment deadline: October.',
+      contactId: contactSharma.id,
       tenantId: tenant1.id
     }
   });
@@ -363,17 +486,7 @@ async function main() {
     }
   });
 
-  await prisma.auditLog.create({
-    data: {
-      tenantId: tenant2.id,
-      userId: user2.id,
-      action: 'TENANT_ONBOARDED',
-      details: 'Tenant Pulse Media initialized and first admin user Michael Scott created.',
-      ipAddress: '127.0.0.1'
-    }
-  });
-
-  console.log('Database seeded successfully!');
+  console.log('Database seeded successfully with rich Indian Rupee mock data!');
 }
 
 main()
