@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { rotateRefreshToken } from '../../../../lib/auth';
 import { serialize } from 'cookie';
