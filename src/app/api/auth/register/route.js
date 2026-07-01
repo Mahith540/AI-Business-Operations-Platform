@@ -41,31 +41,27 @@ export async function POST(req) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Create Tenant and User in a transaction
-    const { tenant, user } = await prisma.$transaction(async (tx) => {
-      const tenant = await tx.tenant.create({
-        data: {
-          name: sanitizedTenantName,
-          industry: sanitizedIndustry,
-          tone: sanitizedTone
-        }
-      });
-
-      const user = await tx.user.create({
-        data: {
-          email,
-          passwordHash,
-          name: sanitizedName,
-          role: 'ADMIN',
-          tenantId: tenant.id
-        }
-      });
-
-      // Auto-seed the workspace data for the new tenant
-      await seedTenantData(tx, tenant.id);
-
-      return { tenant, user };
+    // Create Tenant and User sequentially to avoid PgBouncer transaction routing issues on Vercel
+    const tenant = await prisma.tenant.create({
+      data: {
+        name: sanitizedTenantName,
+        industry: sanitizedIndustry,
+        tone: sanitizedTone
+      }
     });
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        passwordHash,
+        name: sanitizedName,
+        role: 'ADMIN',
+        tenantId: tenant.id
+      }
+    });
+
+    // Auto-seed the workspace data for the new tenant
+    await seedTenantData(prisma, tenant.id);
 
     // Generate JWT access & refresh tokens
     const { accessToken, refreshToken } = await generateTokens(user);
