@@ -102,6 +102,7 @@ Open [http://localhost:3000](http://localhost:3000) — login with demo credenti
 | Business Context Awareness | ✅ |
 | AI Explainability ([REASONING] blocks) | ✅ |
 | Persistent Chat Sessions | ✅ |
+| Graceful Rate Limit Fallback (Semantic Engine) | ✅ |
 | Mock Mode (without API key) | ✅ |
 
 ### ✅ AI Tools Implemented
@@ -151,7 +152,6 @@ Open [http://localhost:3000](http://localhost:3000) — login with demo credenti
 | Won Deals KPI | ✅ |
 | Pending Follow-ups KPI | ✅ |
 | Total Contacts KPI | ✅ |
-| Recent Activity Feed | ✅ |
 | AI Alerts & Actions | ✅ |
 | Animated Count-up Values | ✅ |
 
@@ -181,7 +181,9 @@ We use a **dual-token strategy**: short-lived access tokens (15min) stored in `l
 Real Google OAuth requires a registered OAuth 2.0 Client ID in Google Cloud Console. Our simulation faithfully implements the PKCE flow structure while allowing instant testing. Switching to production requires only setting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables.
 
 ### Why Gemini 2.0 Flash?
-Google's Gemini 2.0 Flash model supports native function calling, streaming, and is available on the free tier — making it ideal for this challenge. The AI library includes a mock mode that returns intelligent responses when no API key is configured.
+Google's Gemini 2.0 Flash model supports native function calling, streaming, and is available on the free tier — making it ideal for this challenge. The AI library includes a mock mode that returns intelligent responses when no API key is configured. 
+
+**Resilience Architecture**: To ensure 100% uptime for core operational queries during Gemini API rate limits (HTTP 429), the backend implements a silent fallback to a custom 18-intent Semantic Engine.
 
 ### Multi-Tenant Isolation Strategy
 Every database entity includes a `tenantId` foreign key. The `authenticate()` middleware extracts `tenantId` from the JWT, and every Prisma query includes a `where: { tenantId }` filter. This prevents horizontal privilege escalation at the ORM layer.
