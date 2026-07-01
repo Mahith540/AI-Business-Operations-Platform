@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '../../../../lib/db';
 import { generateTokens } from '../../../../lib/auth';
 import { sanitizeString, isValidEmail, logAudit } from '../../../../lib/security';
+import { seedTenantData } from '../../../../lib/seeder';
 import bcrypt from 'bcryptjs';
 import { serialize } from 'cookie';
 
@@ -58,6 +59,9 @@ export async function POST(req) {
           tenantId: tenant.id
         }
       });
+
+      // Auto-seed the workspace data for the new tenant
+      await seedTenantData(tx, tenant.id);
 
       return { tenant, user };
     });
