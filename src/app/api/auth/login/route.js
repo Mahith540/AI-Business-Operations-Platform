@@ -64,7 +64,6 @@ export async function POST(req) {
     return response;
   } catch (error) {
     console.error('Login error:', error);
-    // Expose the error message directly to the frontend for debugging Vercel deployment
-    return NextResponse.json({ error: error.message || 'Internal Server Error', stack: error.stack }, { status: 500 });
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

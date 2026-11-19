@@ -1,8 +1,19 @@
 import jwt from 'jsonwebtoken';
 import prisma from './db';
 
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'super-secret-access-key-12345';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'super-secret-refresh-key-67890';
+// Secrets are read when a token is signed or verified, not at import time, so a
+// missing value fails the request instead of the build. Production never falls
+// back to a default: a public fallback would let anyone forge tokens.
+function secret(name) {
+  const value = process.env[name];
+  if (value) return value;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(`${name} is not set`);
+  }
+  return `dev-only-${name}`;
+}
+const accessSecret = () => secret('JWT_ACCESS_SECRET');
+const refreshSecret = () => secret('JWT_REFRESH_SECRET');
 
 const ACCESS_TOKEN_EXPIRY = '15m'; // 15 minutes
 const REFRESH_TOKEN_EXPIRY_DAYS = 7; // 7 days
@@ -19,7 +30,7 @@ export async function generateTokens(user) {
     name: user.name
   };
 
-  const accessToken = jwt.sign(payload, JWT_ACCESS_SECRET, {
+  const accessToken = jwt.sign(payload, accessSecret(), {
     expiresIn: ACCESS_TOKEN_EXPIRY
   });
 
@@ -29,7 +40,7 @@ export async function generateTokens(user) {
 
   const refreshToken = jwt.sign(
     { userId: user.id, jti: Math.random().toString(36).substring(7) },
-    JWT_REFRESH_SECRET,
+    refreshSecret(),
     { expiresIn: `${REFRESH_TOKEN_EXPIRY_DAYS}d` }
   );
 
@@ -49,7 +60,7 @@ export async function generateTokens(user) {
  */
 export function verifyAccessToken(token) {
   try {
-    return jwt.verify(token, JWT_ACCESS_SECRET);
+    return jwt.verify(token, accessSecret());
   } catch (error) {
     return null;
   }
@@ -61,7 +72,7 @@ export function verifyAccessToken(token) {
 export async function rotateRefreshToken(tokenStr) {
   try {
     // 1. Verify signature and expiry
-    const payload = jwt.verify(tokenStr, JWT_REFRESH_SECRET);
+    const payload = jwt.verify(tokenStr, refreshSecret());
     
     // 2. Lookup token in DB
     const dbToken = await prisma.refreshToken.findUnique({
@@ -86,7 +97,7 @@ export async function rotateRefreshToken(tokenStr) {
     // 4. Mark old token as revoked
     const newTokenStr = jwt.sign(
       { userId: dbToken.userId },
-      JWT_REFRESH_SECRET,
+      refreshSecret(),
       { expiresIn: `${REFRESH_TOKEN_EXPIRY_DAYS}d` }
     );
 
@@ -120,7 +131,7 @@ export async function rotateRefreshToken(tokenStr) {
         email: dbToken.user.email,
         name: dbToken.user.name
       },
-      JWT_ACCESS_SECRET,
+      accessSecret(),
       { expiresIn: ACCESS_TOKEN_EXPIRY }
     );
 

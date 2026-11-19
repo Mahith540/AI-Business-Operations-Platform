@@ -56,29 +56,6 @@ export default function Login() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'google-user@darexai.com', name: 'Google Enterprise Developer' })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        localStorage.setItem('access_token', data.accessToken);
-        window.location.href = '/';
-      } else {
-        setError(data.error || 'Google login simulation failed');
-      }
-    } catch {
-      setError('Google auth simulation request failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="login-page">
       {/* Animated mesh background */}

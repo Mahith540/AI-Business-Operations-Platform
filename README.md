@@ -177,8 +177,8 @@ SQLite provides a **zero-configuration, file-based database** that works instant
 ### Why JWT in LocalStorage + Cookies?
 We use a **dual-token strategy**: short-lived access tokens (15min) stored in `localStorage` for API calls, and long-lived refresh tokens (7 days) stored in `HTTP-only Secure` cookies for silent renewal. The refresh token rotation mechanism ensures that if a token is stolen and reused, the entire token family is invalidated.
 
-### Why Simulated Google OAuth?
-Real Google OAuth requires a registered OAuth 2.0 Client ID in Google Cloud Console. Our simulation faithfully implements the PKCE flow structure while allowing instant testing. Switching to production requires only setting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables.
+### Google sign-in
+Not offered. An earlier simulated Google sign-in issued tokens without verifying a Google identity, so it was removed. Real Google sign-in needs server-side verification of a Google ID token.
 
 ### Why Gemini 2.0 Flash?
 Google's Gemini 2.0 Flash model supports native function calling, streaming, and is available on the free tier — making it ideal for this challenge. The AI library includes a mock mode that returns intelligent responses when no API key is configured. 
@@ -276,8 +276,8 @@ darexai-platform/
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `GEMINI_API_KEY` | Yes* | Google Gemini API key ([Get free key](https://aistudio.google.com)) |
-| `JWT_ACCESS_SECRET` | No | JWT signing secret (has default) |
-| `JWT_REFRESH_SECRET` | No | Refresh token secret (has default) |
+| `JWT_ACCESS_SECRET` | Yes | JWT signing secret. Required in production; there is no default |
+| `JWT_REFRESH_SECRET` | Yes | Refresh token secret. Required in production; there is no default |
 | `WHATSAPP_TOKEN` | No | Meta Cloud API token |
 | `WHATSAPP_PHONE_NUMBER_ID` | No | WhatsApp phone number ID |
 | `WHATSAPP_VERIFY_TOKEN` | No | Webhook verification token |
