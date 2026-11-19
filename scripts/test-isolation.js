@@ -206,7 +206,8 @@ async function testFrontendComponent() {
   assert(html.includes('<form'), 'Login form component renders in DOM');
   assert(html.includes('type="email"'), 'Email input component renders in DOM');
   assert(html.includes('type="password"'), 'Password input component renders in DOM');
-  assert(html.includes('btn-google'), 'Google OAuth button component renders in DOM');
+  const google = await fetch(`${BASE_URL}/api/auth/google`, { method: 'POST' });
+  assert(google.status === 404, `Simulated Google sign-in route is gone (status: ${google.status})`);
   assert(html.includes('password123'), 'Demo credentials hint component renders in DOM');
 }
 
